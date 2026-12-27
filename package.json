@@ -1,0 +1,15 @@
+{
+  "name": "crossword-clock",
+  "version": "1.0.0",
+  "description": "Tournament clock, scoreboard, and word challenge judge for Crossword (Scrabble) matches.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "check": "node --check server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

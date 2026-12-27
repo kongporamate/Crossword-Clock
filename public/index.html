@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Crossword Clock">
+<meta name="theme-color" content="#F5F5F7">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/png" href="favicon.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<script>
+  /* Apply the saved appearance before first paint (no flash). */
+  (function () {
+    var pref = 'light'; /* default appearance */
+    try { pref = JSON.parse(localStorage.getItem('cc.theme')) || 'light'; } catch (e) {}
+    var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute('content', dark ? '#000000' : '#F5F5F7');
+  })();
+</script>
+<meta name="format-detection" content="telephone=no">
+<title>Crossword Clock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ MAIN GAME ============ -->
+<div id="app" class="app layout-side state-pre">
+
+  <header class="topbar">
+
+    <div class="capsule-wrap">
+    <nav class="capsule glass" aria-label="Game controls">
+      <button type="button" id="btnPause" class="cap-btn" aria-label="Pause" title="Pause (Space)" disabled>
+        <svg viewBox="0 0 24 24" class="ic fill i-pause" aria-hidden="true"><rect x="6.2" y="5" width="3.9" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.9" height="14" rx="1.2"/></svg>
+        <svg viewBox="0 0 24 24" class="ic fill i-play" aria-hidden="true"><path d="M8 5.6v12.8c0 .9 1 1.4 1.7.9l9.4-6.4c.6-.4.6-1.4 0-1.8L9.7 4.7C9 4.2 8 4.7 8 5.6z"/></svg>
+      </button>
+      <button type="button" id="btnChallenge" class="cap-btn cap-wide" aria-label="Challenge a word" title="Challenge">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.6"/><path d="M15.4 15.4 20.6 20.6"/><path d="m7.7 10.7 1.9 1.9 3.5-3.7"/></svg>
+        <span class="cap-label">Challenge</span>
+      </button>
+      <button type="button" id="btnMore" class="cap-btn" aria-label="More options" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" title="More">
+        <svg viewBox="0 0 24 24" class="ic fill" aria-hidden="true"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg>
+      </button>
+
+    </nav>
+      <div id="menu" class="menu glass" role="menu" aria-label="More options">
+        <button type="button" role="menuitem" class="menu-item" data-act="tools">
+          <span>Word Tools</span>
+          <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M5 4.5h10.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10.5"/><path d="M9 8.5h6"/></svg>
+        </button>
+        <button type="button" role="menuitem" class="menu-item" data-act="edit" id="miEdit">
+          <span>Edit Time</span>
+          <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="12" cy="13" r="7.8"/><path d="M12 9v4.3l2.7 1.7"/><path d="M9.5 2.8h5"/></svg>
+        </button>
+        <button type="button" role="menuitem" class="menu-item" data-act="fullscreen" id="miFull">
+          <span id="miFullLabel">Fullscreen</span>
+          <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></svg>
+        </button>
+        <div class="menu-theme">
+          <span class="menu-theme-label" id="themeLabel">Appearance</span>
+          <div class="seg" id="themeSeg" role="radiogroup" aria-labelledby="themeLabel" style="--n:3">
+            <span class="seg-thumb" aria-hidden="true"></span>
+            <button type="button" role="radio" data-v="auto">Auto</button>
+            <button type="button" role="radio" data-v="light">Light</button>
+            <button type="button" role="radio" data-v="dark">Dark</button>
+          </div>
+        </div>
+        <div class="menu-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="menu-item danger" data-act="reset">
+          <span>Reset Game</span>
+          <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4"/><path d="M4.2 4.5v4h4"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="board">
+    <section class="half" data-p="0" tabindex="0" role="button" aria-label="Player 1 side. Tap to end your turn.">
+      <div class="content">
+        <div class="name fade">Player 1</div>
+        <div class="clock-wrap">
+          <div class="clock fade"><span class="clock-box"><span class="run-dot" aria-hidden="true"></span><span class="clock-inner">20:00</span></span></div>
+          <div class="copyright">&copy; 2026 KONGPORAMATE. All rights reserved.</div>
+          <div class="pill" aria-live="polite"></div>
+        </div>
+        <div class="score-area">
+          <div class="caption fade">Score</div>
+          <div class="score-row">
+            <button type="button" class="rbtn minus" data-op="-" aria-label="Subtract from Player 1">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>
+            </button>
+            <div class="score fade"><span class="num-wrap"><span class="lead-dot" aria-hidden="true"></span><span class="num">0</span></span></div>
+            <button type="button" class="rbtn plus" data-op="+" aria-label="Add to Player 1">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>
+            </button>
+          </div>
+          <div class="hint fade">Tap your side to start your opponent's clock</div>
+        </div>
+        <div class="hist fade" aria-label="Recent additions"></div>
+      </div>
+    </section>
+
+    <div class="divider" aria-hidden="true"></div>
+
+    <section class="half" data-p="1" tabindex="0" role="button" aria-label="Player 2 side. Tap to end your turn.">
+      <div class="content">
+        <div class="name fade">Player 2</div>
+        <div class="clock-wrap">
+          <div class="clock fade"><span class="clock-box"><span class="run-dot" aria-hidden="true"></span><span class="clock-inner">20:00</span></span></div>
+          <div class="copyright">&copy; 2026 KONGPORAMATE. All rights reserved.</div>
+          <div class="pill" aria-live="polite"></div>
+        </div>
+        <div class="score-area">
+          <div class="caption fade">Score</div>
+          <div class="score-row">
+            <button type="button" class="rbtn minus" data-op="-" aria-label="Subtract from Player 2">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>
+            </button>
+            <div class="score fade"><span class="num-wrap"><span class="lead-dot" aria-hidden="true"></span><span class="num">0</span></span></div>
+            <button type="button" class="rbtn plus" data-op="+" aria-label="Add to Player 2">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>
+            </button>
+          </div>
+          <div class="hint fade">Tap your side to start your opponent's clock</div>
+        </div>
+        <div class="hist fade" aria-label="Recent additions"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ NEW GAME ============ -->
+<div id="newGame" class="newgame open" role="dialog" aria-modal="true" aria-labelledby="ngTitle">
+  <form id="ngForm" class="ng-card" autocomplete="off" novalidate>
+    <h1 id="ngTitle">New Game</h1>
+    <p class="ng-sub">Crossword clock &amp; Scoreboard</p>
+
+    <div class="field-label first" id="ngP1Label">Player 1</div>
+    <div class="group">
+      <label class="row">
+        <input id="ngP1" type="text" maxlength="20" placeholder="Player 1" aria-labelledby="ngP1Label" enterkeyhint="next" spellcheck="false" autocapitalize="words">
+      </label>
+    </div>
+
+    <div class="field-label" id="ngP2Label">Player 2</div>
+    <div class="group">
+      <label class="row">
+        <input id="ngP2" type="text" maxlength="20" placeholder="Player 2" aria-labelledby="ngP2Label" enterkeyhint="go" spellcheck="false" autocapitalize="words">
+      </label>
+    </div>
+
+    <div class="field-label" id="ngMinLabel">Minutes per player</div>
+    <div class="seg" id="ngMinutes" role="radiogroup" aria-labelledby="ngMinLabel" style="--n:5">
+      <span class="seg-thumb" aria-hidden="true"></span>
+      <button type="button" role="radio" data-v="10">10</button>
+      <button type="button" role="radio" data-v="12">12</button>
+      <button type="button" role="radio" data-v="20">20</button>
+      <button type="button" role="radio" data-v="22">22</button>
+      <button type="button" role="radio" data-v="25">25</button>
+    </div>
+
+    <button type="submit" class="btn primary big">Start Game</button>
+  </form>
+</div>
+
+<!-- ============ SHEETS ============ -->
+
+<!-- Numpad -->
+<div class="layer" id="sheetNumpad" role="dialog" aria-modal="true" aria-labelledby="npTitle">
+  <div class="scrim" data-close></div>
+  <div class="sheet sheet-narrow">
+    <div class="grabber" aria-hidden="true"></div>
+    <h2 class="sheet-title" id="npTitle">Add to Player 1</h2>
+    <div class="np-display" id="npDisplay" aria-live="polite"><span class="np-sign">+</span><span class="np-val">0</span></div>
+    <div class="np-grid">
+      <button type="button" class="np-key" data-k="1">1</button>
+      <button type="button" class="np-key" data-k="2">2</button>
+      <button type="button" class="np-key" data-k="3">3</button>
+      <button type="button" class="np-key" data-k="4">4</button>
+      <button type="button" class="np-key" data-k="5">5</button>
+      <button type="button" class="np-key" data-k="6">6</button>
+      <button type="button" class="np-key" data-k="7">7</button>
+      <button type="button" class="np-key" data-k="8">8</button>
+      <button type="button" class="np-key" data-k="9">9</button>
+      <button type="button" class="np-key np-fn" data-k="back" aria-label="Backspace">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 5h10.5A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H9l-6-7z"/><path d="m11.5 9.5 5 5m0-5-5 5"/></svg>
+      </button>
+      <button type="button" class="np-key" data-k="0">0</button>
+      <button type="button" class="np-key np-ok" data-k="ok" aria-label="Confirm">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+      </button>
+    </div>
+    <button type="button" class="btn plain wide" data-k="cancel">Cancel</button>
+  </div>
+</div>
+
+<!-- Challenge -->
+<div class="layer" id="sheetChallenge" role="dialog" aria-modal="true" aria-labelledby="chTitle">
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="chTitle">Challenge</h2>
+      <button type="button" class="btn pill-btn" data-close>Close</button>
+    </div>
+
+    <div class="paused-panel">
+      <div class="pp-head">
+        <svg viewBox="0 0 24 24" class="ic fill" aria-hidden="true"><rect x="6.2" y="5" width="3.9" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.9" height="14" rx="1.2"/></svg>
+        Both Clocks Paused
+      </div>
+      <div class="pp-rows">
+        <div class="pp-row"><span class="pp-name" id="ppName0">Player 1</span><span class="pp-time" id="ppTime0">20:00</span></div>
+        <div class="pp-row"><span class="pp-name" id="ppName1">Player 2</span><span class="pp-time" id="ppTime1">20:00</span></div>
+      </div>
+      <div class="pp-note">Clocks stay paused when you close Challenge.</div>
+    </div>
+
+    <form id="chForm" class="search-row" autocomplete="off">
+      <input id="chInput" type="text" placeholder="Enter word(s)" aria-label="Words to check" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <button type="submit" class="btn primary" id="chCheck">Check</button>
+    </form>
+    <div class="wl-status" id="chStatus"></div>
+
+  </div>
+</div>
+
+<!-- Word Tools -->
+<div class="layer" id="sheetTools" role="dialog" aria-modal="true" aria-labelledby="wtTitle">
+  <div class="scrim" data-close></div>
+  <div class="sheet sheet-tall">
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="wtTitle">Word Tools</h2>
+      <button type="button" class="btn pill-btn" data-close>Close</button>
+    </div>
+    <div class="seg" id="wtTabs" role="tablist" style="--n:2">
+      <span class="seg-thumb" aria-hidden="true"></span>
+      <button type="button" role="tab" data-v="anagram" aria-controls="wtPanel">Anagram Solver</button>
+      <button type="button" role="tab" data-v="pattern" aria-controls="wtPanel">Pattern Match</button>
+    </div>
+
+    <div id="wtPanel" role="tabpanel">
+      <form id="wtForm" class="search-row" autocomplete="off">
+        <input id="wtInput" type="text" placeholder="Letters, e.g. RETAINS?" aria-label="Letters" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20" enterkeyhint="search">
+        <button type="submit" class="btn primary">Find</button>
+      </form>
+      <div class="wt-opts">
+        <label class="check" id="wtAllWrap"><input type="checkbox" id="wtAll"><span class="box" aria-hidden="true"></span>Must use all letters</label>
+        <span class="wt-help" id="wtHelp">? or . = blank tile</span>
+      </div>
+      <div class="wl-status" id="wtStatus"></div>
+      <div id="wtResults" class="wt-results" aria-live="polite"></div>
+      <div class="pager" id="wtPager" hidden>
+        <button type="button" class="btn plain" id="wtPrev">Prev</button>
+        <span id="wtRange">Showing 1–300 of 0</span>
+        <button type="button" class="btn plain" id="wtNext">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Time (Scroll-Wheel Picker) -->
+<div class="layer" id="sheetEdit" role="dialog" aria-modal="true" aria-labelledby="etTitle">
+  <div class="scrim" data-close></div>
+  <div class="sheet sheet-narrow">
+    <div class="grabber" aria-hidden="true"></div>
+    <h2 class="sheet-title" id="etTitle">Edit Time</h2>
+    <p class="sheet-sub">Scroll or drag the wheels to adjust each player's clock.</p>
+
+    <form id="etForm" autocomplete="off">
+      <div class="seg et-player-seg" id="etPlayerSeg" role="tablist" aria-label="Select player" style="--n:2">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <button type="button" role="tab" data-v="0" aria-selected="true">
+          <span class="et-tab-name" id="etTabName0">Player 1</span>
+          <span class="et-tab-time tnum" id="etTabTime0">20:00</span>
+        </button>
+        <button type="button" role="tab" data-v="1" aria-selected="false">
+          <span class="et-tab-name" id="etTabName1">Player 2</span>
+          <span class="et-tab-time tnum" id="etTabTime1">20:00</span>
+        </button>
+      </div>
+
+      <div class="et-mode-row">
+        <span class="et-preview tnum" id="etPreview">20:00</span>
+        <button type="button" class="et-ot-toggle" id="etOvertimeBtn" aria-pressed="false">
+          <span class="et-ot-dot" aria-hidden="true"></span>
+          <span>Overtime (−)</span>
+        </button>
+      </div>
+
+      <div class="wheel-stage" id="etWheelStage">
+        <div class="wheel-highlight" aria-hidden="true"></div>
+        <div class="wheel-col">
+          <div class="wheel-label">MIN</div>
+          <div class="wheel-track" id="etWheelMin" role="listbox" aria-label="Minutes" tabindex="0"></div>
+        </div>
+        <div class="wheel-sep" aria-hidden="true">:</div>
+        <div class="wheel-col">
+          <div class="wheel-label">SEC</div>
+          <div class="wheel-track" id="etWheelSec" role="listbox" aria-label="Seconds" tabindex="0"></div>
+        </div>
+      </div>
+
+      <div class="btn-pair">
+        <button type="button" class="btn secondary" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Confirm -->
+<div class="layer layer-alert" id="sheetConfirm" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfMsg">
+  <div class="scrim" data-close></div>
+  <div class="sheet alert">
+    <h2 class="alert-title" id="cfTitle">Reset Game?</h2>
+    <p class="alert-msg" id="cfMsg">This clears both clocks and scores and returns to the New Game screen.</p>
+    <div class="alert-btns">
+      <button type="button" class="alert-btn" data-close>Cancel</button>
+      <button type="button" class="alert-btn danger" id="cfOk">Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- Game Over -->
+<div class="layer layer-alert" id="sheetOver" role="dialog" aria-modal="true" aria-labelledby="goTitle">
+  <div class="scrim"></div>
+  <div class="sheet over">
+    <div class="go-badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24" class="ic"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.5H5.2A1.2 1.2 0 0 0 4 6.7 3.6 3.6 0 0 0 7.6 10.3H8M16 5.5h2.8A1.2 1.2 0 0 1 20 6.7a3.6 3.6 0 0 1-3.6 3.6H16"/><path d="M12 13v3.5M8.5 20h7M9.5 20l.6-3.5h3.8l.6 3.5"/></svg>
+    </div>
+    <h2 class="go-title" id="goTitle">Player 1 Wins!</h2>
+    <p class="go-reason" id="goReason"></p>
+    <div class="go-scores" id="goScores"></div>
+    <button type="button" class="btn primary big" id="goNew">New Game</button>
+  </div>
+</div>
+
+<!-- Verdict reveal -->
+<div class="verdict" id="verdict" role="alert" aria-live="assertive">
+  <div class="v-side v-main"></div>
+</div>
+
+<canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+
+<script src="app.js"></script>
+</body>
+</html>

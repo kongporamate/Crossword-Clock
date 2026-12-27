@@ -13,6 +13,19 @@ A minimal, Apple-inspired **Crossword (Scrabble) tournament clock, scoreboard, w
 - **Scroll-Wheel Edit Time**: Adjust either player's clock (including overtime) with an iOS-inspired scroll-wheel drum picker.
 - **Appearance & Ergonomics**: Light / Dark / Auto themes, Fullscreen mode, Screen Wake Lock, and iPad/mobile-friendly touch handling.
 
+## Tech I Use
+
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
+
+- **Frontend**: Plain HTML5, CSS3 (Custom Properties, Light/Dark Themes, CSS Scroll Snap), and Vanilla JavaScript (ES6+, Web Audio API, Screen Wake Lock API) — zero build tools or frameworks
+- **Word List**: Bundled CSW24 dictionary (`280,887` words) for instant offline Challenge adjudication, Anagram Solver, and Pattern Match
+- **Local Server**: Zero-dependency Node.js HTTP server (`node:http`, `node:zlib` gzip caching)
+- **Hosting**: Deployed as a static edge site on **Vercel** with custom domain & automatic HTTPS
+
 ## Quick Start
 
 ### Run with Node.js (Recommended — includes gzip compression)

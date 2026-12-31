@@ -24,7 +24,7 @@
       try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable */ }
     }
   };
-  const KEYS = { minutes: 'cc.minutes', theme: 'cc.theme' };
+  const KEYS = { minutes: 'cc.minutes', theme: 'cc.theme', elitePin: 'cc.elitePin' };
 
   const LOSS_MS = -5 * 60 * 1000;
   const MINUTE_OPTIONS = [10, 12, 20, 22, 25];
@@ -67,6 +67,7 @@
 
   const btnPause = $('#btnPause');
   const btnChallenge = $('#btnChallenge');
+  const btnElite = $('#btnElite');
   const btnMore = $('#btnMore');
   const menu = $('#menu');
   const newGame = $('#newGame');
@@ -106,6 +107,7 @@
     numpad: $('#sheetNumpad'),
     challenge: $('#sheetChallenge'),
     tools: $('#sheetTools'),
+    elite: $('#sheetElite'),
     edit: $('#sheetEdit'),
     confirm: $('#sheetConfirm'),
     over: $('#sheetOver')
@@ -1254,6 +1256,332 @@
   wtAll.addEventListener('change', runTools);
   $('#wtPrev').addEventListener('click', () => { WT.page--; renderTools(); });
   $('#wtNext').addEventListener('click', () => { WT.page++; renderTools(); });
+
+  /* =========================================================
+     ELITE WORDS (Supabase-backed via /api/elite + CSW24 check)
+     ========================================================= */
+  const elCount = $('#elCount');
+  const elLockBtn = $('#elLockBtn');
+  const elLockIcon = $('#elLockIcon');
+  const elLockLabel = $('#elLockLabel');
+  const elPinForm = $('#elPinForm');
+  const elPinInput = $('#elPinInput');
+  const elPinSubmit = $('#elPinSubmit');
+  const elPinCancel = $('#elPinCancel');
+  const elPinMsg = $('#elPinMsg');
+  const elAddWrap = $('#elAddWrap');
+  const elAddForm = $('#elAddForm');
+  const elInput = $('#elInput');
+  const elAddBtn = $('#elAddBtn');
+  const elStatus = $('#elStatus');
+  const elFilter = $('#elFilter');
+  const elSort = $('#elSort');
+  const elList = $('#elList');
+
+  const SVG_LOCK_CLOSED = '<rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
+  const SVG_LOCK_OPEN = '<rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 7.6-1.6"/>';
+  const SVG_EL_CHECK = '<svg viewBox="0 0 24 24" class="ic-check" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  const SVG_EL_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12m0-12L6 18"/></svg>';
+
+  const EL = {
+    words: [],        // [{ word, created_at }]
+    set: new Set(),
+    loaded: false,
+    loading: false,
+    error: '',
+    sort: 'new',      // 'new' | 'az'
+    filter: '',
+    pin: '',
+    unlocked: false,
+    busy: false
+  };
+
+  function setEliteStatus(msg, cls = '') {
+    elStatus.textContent = msg;
+    elStatus.className = 'el-status' + (cls ? ' ' + cls : '');
+  }
+
+  function syncEliteAuthUI() {
+    elLockBtn.classList.toggle('unlocked', EL.unlocked);
+    elLockBtn.setAttribute('aria-pressed', EL.unlocked ? 'true' : 'false');
+    elLockIcon.innerHTML = EL.unlocked ? SVG_LOCK_OPEN : SVG_LOCK_CLOSED;
+    elLockLabel.textContent = EL.unlocked ? 'Lock' : 'Unlock';
+    elLockBtn.title = EL.unlocked ? 'Lock Elite editing' : 'Unlock with PIN to add or remove words';
+    elAddWrap.hidden = !EL.unlocked;
+    if (EL.unlocked) elPinForm.hidden = true;
+  }
+
+  function clearEliteAuth(reason) {
+    EL.pin = '';
+    EL.unlocked = false;
+    store.set(KEYS.elitePin, '');
+    syncEliteAuthUI();
+    renderEliteList();
+    if (reason) {
+      elPinForm.hidden = false;
+      elPinMsg.textContent = reason;
+      elPinInput.value = '';
+      elPinInput.focus();
+    }
+  }
+
+  function rebuildEliteSet() {
+    EL.set = new Set(EL.words.map((r) => r.word));
+  }
+
+  function renderEliteList() {
+    const total = EL.words.length;
+    elCount.textContent = EL.loaded ? total.toLocaleString('en-US') : '';
+
+    if (EL.loading && !EL.loaded) {
+      elList.innerHTML = '<div class="el-empty">Loading elite words…</div>';
+      return;
+    }
+    if (EL.error && !EL.loaded) {
+      elList.innerHTML = '<div class="el-empty">' + esc(EL.error) + '</div>';
+      return;
+    }
+
+    const q = EL.filter;
+    let items = EL.words;
+    if (q) items = items.filter((r) => r.word.includes(q));
+    if (EL.sort === 'az') items = items.slice().sort((a, b) => (a.word < b.word ? -1 : a.word > b.word ? 1 : 0));
+
+    if (!items.length) {
+      elList.innerHTML = '<div class="el-empty">' + (q ? 'No matching words' : 'No elite words yet') + '</div>';
+      return;
+    }
+
+    elList.innerHTML = items.map((r) =>
+      '<span class="el-chip">' + SVG_EL_CHECK + '<span>' + esc(r.word) + '</span>' +
+      (EL.unlocked
+        ? '<button type="button" class="el-del" data-del="' + esc(r.word) + '" aria-label="Remove ' + esc(r.word) + '">' + SVG_EL_X + '</button>'
+        : '') +
+      '</span>'
+    ).join('');
+  }
+
+  async function loadEliteWords() {
+    EL.loading = true;
+    EL.error = '';
+    if (!EL.loaded) renderEliteList();
+    try {
+      const res = await fetch('/api/elite', { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Unable to load Elite words');
+      EL.words = Array.isArray(data.words) ? data.words : [];
+      rebuildEliteSet();
+      EL.loaded = true;
+    } catch (err) {
+      EL.error = err && err.message ? err.message : 'Unable to load Elite words';
+    } finally {
+      EL.loading = false;
+      renderEliteList();
+    }
+  }
+
+  async function verifyElitePin(pin, silent) {
+    const clean = String(pin || '').trim();
+    if (!clean) return false;
+    try {
+      const res = await fetch('/api/elite', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-elite-pin': clean
+        },
+        body: JSON.stringify({ action: 'verify' })
+      });
+      if (res.ok) {
+        EL.pin = clean;
+        EL.unlocked = true;
+        store.set(KEYS.elitePin, clean);
+        elPinMsg.textContent = '';
+        syncEliteAuthUI();
+        renderEliteList();
+        return true;
+      }
+      if (!silent) {
+        elPinMsg.textContent = res.status === 401 ? 'Incorrect PIN' : 'Verification failed';
+        restartClass(elPinInput, 'shake');
+        elPinInput.select();
+      } else {
+        store.set(KEYS.elitePin, '');
+      }
+      return false;
+    } catch {
+      if (!silent) elPinMsg.textContent = 'Connection error';
+      return false;
+    }
+  }
+
+  function openElite() {
+    if (newGame.classList.contains('open')) return;
+    closeMenu();
+    elPinMsg.textContent = '';
+    elPinForm.hidden = true;
+    setSeg(elSort, EL.sort, 'aria-checked');
+    syncEliteAuthUI();
+    openLayer('elite', EL.unlocked ? elInput : elFilter);
+    loadEliteWords();
+    // Silently restore saved PIN on this device if previously unlocked
+    if (!EL.unlocked) {
+      const saved = store.get(KEYS.elitePin, '');
+      if (typeof saved === 'string' && saved.trim()) {
+        verifyElitePin(saved, true);
+      }
+    }
+  }
+  btnElite.addEventListener('click', openElite);
+
+  elLockBtn.addEventListener('click', () => {
+    if (EL.unlocked) {
+      clearEliteAuth('');
+      return;
+    }
+    elPinForm.hidden = !elPinForm.hidden;
+    elPinMsg.textContent = '';
+    if (!elPinForm.hidden) {
+      elPinInput.value = '';
+      elPinInput.focus();
+    }
+  });
+
+  elPinCancel.addEventListener('click', () => {
+    elPinForm.hidden = true;
+    elPinMsg.textContent = '';
+  });
+
+  elPinForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const val = elPinInput.value.trim();
+    if (!val) { elPinInput.focus(); return; }
+    elPinSubmit.disabled = true;
+    const ok = await verifyElitePin(val, false);
+    elPinSubmit.disabled = false;
+    if (ok) {
+      elPinInput.value = '';
+      setEliteStatus('Checked against CSW24 · Separate multiple words with spaces');
+      elInput.focus();
+    }
+  });
+
+  elAddForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!EL.unlocked || EL.busy) return;
+    if (!WL.ready) {
+      setEliteStatus(WL.failed ? 'CSW24 word list failed to load.' : 'Loading CSW24 word list…', 'err');
+      return;
+    }
+    const tokens = elInput.value
+      .split(/[\s,;]+/)
+      .map((t) => t.trim().toUpperCase().replace(/[^A-Z]/g, ''))
+      .filter(Boolean);
+    const unique = Array.from(new Set(tokens));
+    if (!unique.length) { elInput.focus(); return; }
+
+    const invalid = [];
+    const dups = [];
+    const fresh = [];
+    for (const w of unique) {
+      if (w.length < 2 || w.length > 15 || !WL.set.has(w)) invalid.push(w);
+      else if (EL.set.has(w)) dups.push(w);
+      else fresh.push(w);
+    }
+
+    if (!fresh.length) {
+      const parts = [];
+      if (invalid.length) parts.push('Not in CSW24: ' + invalid.join(', '));
+      if (dups.length) parts.push('Already in Elite: ' + dups.join(', '));
+      setEliteStatus(parts.join(' · '), invalid.length ? 'err' : '');
+      return;
+    }
+
+    EL.busy = true;
+    elAddBtn.disabled = true;
+    setEliteStatus('Saving ' + fresh.length + (fresh.length === 1 ? ' word…' : ' words…'));
+
+    try {
+      const res = await fetch('/api/elite', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-elite-pin': EL.pin
+        },
+        body: JSON.stringify({ words: fresh })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        clearEliteAuth('Session expired — please enter PIN again');
+        return;
+      }
+      if (!res.ok) throw new Error(data.error || 'Failed to save words');
+
+      const addedRows = Array.isArray(data.added) && data.added.length
+        ? data.added
+        : fresh.map((word) => ({ word, created_at: new Date().toISOString() }));
+      const addedSet = new Set(addedRows.map((r) => r.word));
+      EL.words = addedRows.concat(EL.words.filter((r) => !addedSet.has(r.word)));
+      rebuildEliteSet();
+      renderEliteList();
+      elInput.value = '';
+
+      const parts = ['Added ' + addedRows.length + (addedRows.length === 1 ? ' word' : ' words')];
+      if (dups.length) parts.push('Already existed: ' + dups.join(', '));
+      if (invalid.length) parts.push('Not in CSW24: ' + invalid.join(', '));
+      setEliteStatus(parts.join(' · '), invalid.length ? 'err' : 'ok');
+    } catch (err) {
+      setEliteStatus(err && err.message ? err.message : 'Failed to save words', 'err');
+    } finally {
+      EL.busy = false;
+      elAddBtn.disabled = false;
+    }
+  });
+
+  elList.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.el-del');
+    if (!btn || !EL.unlocked) return;
+    const word = btn.dataset.del;
+    if (!word) return;
+
+    const prev = EL.words.slice();
+    EL.words = EL.words.filter((r) => r.word !== word);
+    rebuildEliteSet();
+    renderEliteList();
+
+    try {
+      const res = await fetch('/api/elite?word=' + encodeURIComponent(word), {
+        method: 'DELETE',
+        headers: { 'x-elite-pin': EL.pin }
+      });
+      if (res.status === 401) {
+        EL.words = prev;
+        rebuildEliteSet();
+        clearEliteAuth('Invalid PIN — please unlock again');
+        return;
+      }
+      if (!res.ok) throw new Error('Delete failed');
+      setEliteStatus('Removed ' + word);
+    } catch {
+      EL.words = prev;
+      rebuildEliteSet();
+      renderEliteList();
+      setEliteStatus('Failed to remove ' + word, 'err');
+    }
+  });
+
+  elFilter.addEventListener('input', () => {
+    EL.filter = elFilter.value.trim().toUpperCase().replace(/[^A-Z]/g, '');
+    renderEliteList();
+  });
+
+  function setEliteSort(v) {
+    EL.sort = v === 'az' ? 'az' : 'new';
+    setSeg(elSort, EL.sort, 'aria-checked');
+    renderEliteList();
+  }
+  $$('button', elSort).forEach((b) => b.addEventListener('click', () => setEliteSort(b.dataset.v)));
+  segKeys(elSort, setEliteSort);
 
   /* =========================================================
      GAME OVER

@@ -46,6 +46,10 @@
         <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.6"/><path d="M15.4 15.4 20.6 20.6"/><path d="m7.7 10.7 1.9 1.9 3.5-3.7"/></svg>
         <span class="cap-label">Challenge</span>
       </button>
+      <button type="button" id="btnElite" class="cap-btn cap-wide" aria-label="Elite words" title="Elite">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="m12 3.8 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.1l-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z"/></svg>
+        <span class="cap-label">Elite</span>
+      </button>
       <button type="button" id="btnMore" class="cap-btn" aria-label="More options" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" title="More">
         <svg viewBox="0 0 24 24" class="ic fill" aria-hidden="true"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg>
       </button>
@@ -264,6 +268,57 @@
         <span id="wtRange">Showing 1–300 of 0</span>
         <button type="button" class="btn plain" id="wtNext">Next</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Elite Words -->
+<div class="layer" id="sheetElite" role="dialog" aria-modal="true" aria-labelledby="elTitle">
+  <div class="scrim" data-close></div>
+  <div class="sheet sheet-tall">
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <div class="el-head-left">
+        <h2 class="sheet-title" id="elTitle">Elite</h2>
+        <span class="el-count tnum" id="elCount"></span>
+      </div>
+      <div class="el-head-right">
+        <button type="button" class="el-lock-btn" id="elLockBtn" aria-pressed="false" title="Unlock to add or remove words">
+          <svg viewBox="0 0 24 24" class="ic" id="elLockIcon" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <span id="elLockLabel">Unlock</span>
+        </button>
+        <button type="button" class="btn pill-btn" data-close>Close</button>
+      </div>
+    </div>
+
+    <form id="elPinForm" class="el-pin-bar" autocomplete="off" hidden>
+      <div class="el-pin-row">
+        <input id="elPinInput" type="password" inputmode="numeric" maxlength="10" placeholder="Enter PIN" aria-label="Elite PIN" autocomplete="off">
+        <button type="submit" class="btn primary" id="elPinSubmit">Unlock</button>
+        <button type="button" class="btn secondary" id="elPinCancel">Cancel</button>
+      </div>
+      <div class="el-pin-msg" id="elPinMsg" aria-live="polite"></div>
+    </form>
+
+    <div id="elAddWrap" class="el-add-wrap" hidden>
+      <form id="elAddForm" class="search-row" autocomplete="off">
+        <input id="elInput" type="text" placeholder="Add word(s), e.g. COBZA RETIRES" aria-label="Words to add" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <button type="submit" class="btn primary" id="elAddBtn">Add</button>
+      </form>
+      <div class="el-status" id="elStatus" aria-live="polite">Checked against CSW24 · Separate multiple words with spaces</div>
+    </div>
+
+    <div class="el-toolbar">
+      <input id="elFilter" type="text" class="el-filter" placeholder="Filter words..." aria-label="Filter elite words" autocapitalize="characters" autocorrect="off" spellcheck="false">
+      <div class="seg el-sort" id="elSort" role="radiogroup" aria-label="Sort words" style="--n:2">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <button type="button" role="radio" data-v="new">Newest</button>
+        <button type="button" role="radio" data-v="az">A–Z</button>
+      </div>
+    </div>
+
+    <div class="el-list-wrap">
+      <div class="el-list" id="elList" aria-live="polite"></div>
     </div>
   </div>
 </div>

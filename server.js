@@ -4,6 +4,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import eliteHandler from './api/elite.js';
 
 const gzip = promisify(zlib.gzip);
 
@@ -51,6 +52,11 @@ const server = http.createServer(async (req, res) => {
   if (!req.url) {
     res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Bad Request');
+    return;
+  }
+
+  if (req.url === '/api/elite' || req.url.startsWith('/api/elite?')) {
+    await eliteHandler(req, res);
     return;
   }
 

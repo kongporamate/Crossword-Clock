@@ -4,7 +4,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import eliteHandler from './api/elite.js';
+import vaultHandler from './api/vault.js';
 
 const gzip = promisify(zlib.gzip);
 
@@ -55,8 +55,8 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.url === '/api/elite' || req.url.startsWith('/api/elite?')) {
-    await eliteHandler(req, res);
+  if (req.url === '/api/vault' || req.url.startsWith('/api/vault?')) {
+    await vaultHandler(req, res);
     return;
   }
 

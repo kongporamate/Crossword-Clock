@@ -24,7 +24,7 @@
       try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable */ }
     }
   };
-  const KEYS = { minutes: 'cc.minutes', theme: 'cc.theme', elitePin: 'cc.elitePin' };
+  const KEYS = { minutes: 'cc.minutes', theme: 'cc.theme', vaultPin: 'cc.vaultPin' };
 
   const LOSS_MS = -5 * 60 * 1000;
   const MINUTE_OPTIONS = [10, 12, 20, 22, 25];
@@ -67,7 +67,7 @@
 
   const btnPause = $('#btnPause');
   const btnChallenge = $('#btnChallenge');
-  const btnElite = $('#btnElite');
+  const btnVault = $('#btnVault');
   const btnMore = $('#btnMore');
   const menu = $('#menu');
   const newGame = $('#newGame');
@@ -107,7 +107,7 @@
     numpad: $('#sheetNumpad'),
     challenge: $('#sheetChallenge'),
     tools: $('#sheetTools'),
-    elite: $('#sheetElite'),
+    vault: $('#sheetVault'),
     edit: $('#sheetEdit'),
     confirm: $('#sheetConfirm'),
     over: $('#sheetOver')
@@ -1258,7 +1258,7 @@
   $('#wtNext').addEventListener('click', () => { WT.page++; renderTools(); });
 
   /* =========================================================
-     ELITE WORDS (Supabase-backed via /api/elite + CSW24 check)
+     VAULT WORDS (Database-backed via /api/vault + CSW24 check)
      ========================================================= */
   const elCount = $('#elCount');
   const elLockBtn = $('#elLockBtn');
@@ -1283,7 +1283,7 @@
   const SVG_EL_CHECK = '<svg viewBox="0 0 24 24" class="ic-check" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
   const SVG_EL_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12m0-12L6 18"/></svg>';
 
-  const EL = {
+  const VAULT = {
     words: [],        // [{ word, created_at }]
     set: new Set(),
     loaded: false,
@@ -1296,27 +1296,27 @@
     busy: false
   };
 
-  function setEliteStatus(msg, cls = '') {
+  function setVaultStatus(msg, cls = '') {
     elStatus.textContent = msg;
     elStatus.className = 'el-status' + (cls ? ' ' + cls : '');
   }
 
-  function syncEliteAuthUI() {
-    elLockBtn.classList.toggle('unlocked', EL.unlocked);
-    elLockBtn.setAttribute('aria-pressed', EL.unlocked ? 'true' : 'false');
-    elLockIcon.innerHTML = EL.unlocked ? SVG_LOCK_OPEN : SVG_LOCK_CLOSED;
-    elLockLabel.textContent = EL.unlocked ? 'Lock' : 'Unlock';
-    elLockBtn.title = EL.unlocked ? 'Lock Elite editing' : 'Unlock with PIN to add or remove words';
-    elAddWrap.hidden = !EL.unlocked;
-    if (EL.unlocked) elPinForm.hidden = true;
+  function syncVaultAuthUI() {
+    elLockBtn.classList.toggle('unlocked', VAULT.unlocked);
+    elLockBtn.setAttribute('aria-pressed', VAULT.unlocked ? 'true' : 'false');
+    elLockIcon.innerHTML = VAULT.unlocked ? SVG_LOCK_OPEN : SVG_LOCK_CLOSED;
+    elLockLabel.textContent = VAULT.unlocked ? 'Lock' : 'Unlock';
+    elLockBtn.title = VAULT.unlocked ? 'Lock Vault editing' : 'Unlock with PIN to add or remove words';
+    elAddWrap.hidden = !VAULT.unlocked;
+    if (VAULT.unlocked) elPinForm.hidden = true;
   }
 
-  function clearEliteAuth(reason) {
-    EL.pin = '';
-    EL.unlocked = false;
-    store.set(KEYS.elitePin, '');
-    syncEliteAuthUI();
-    renderEliteList();
+  function clearVaultAuth(reason) {
+    VAULT.pin = '';
+    VAULT.unlocked = false;
+    store.set(KEYS.vaultPin, '');
+    syncVaultAuthUI();
+    renderVaultList();
     if (reason) {
       elPinForm.hidden = false;
       elPinMsg.textContent = reason;
@@ -1325,80 +1325,80 @@
     }
   }
 
-  function rebuildEliteSet() {
-    EL.set = new Set(EL.words.map((r) => r.word));
+  function rebuildVaultSet() {
+    VAULT.set = new Set(VAULT.words.map((r) => r.word));
   }
 
-  function renderEliteList() {
-    const total = EL.words.length;
-    elCount.textContent = EL.loaded ? total.toLocaleString('en-US') : '';
+  function renderVaultList() {
+    const total = VAULT.words.length;
+    elCount.textContent = VAULT.loaded ? total.toLocaleString('en-US') : '';
 
-    if (EL.loading && !EL.loaded) {
-      elList.innerHTML = '<div class="el-empty">Loading elite words…</div>';
+    if (VAULT.loading && !VAULT.loaded) {
+      elList.innerHTML = '<div class="el-empty">Loading vault words…</div>';
       return;
     }
-    if (EL.error && !EL.loaded) {
-      elList.innerHTML = '<div class="el-empty">' + esc(EL.error) + '</div>';
+    if (VAULT.error && !VAULT.loaded) {
+      elList.innerHTML = '<div class="el-empty">' + esc(VAULT.error) + '</div>';
       return;
     }
 
-    const q = EL.filter;
-    let items = EL.words;
+    const q = VAULT.filter;
+    let items = VAULT.words;
     if (q) items = items.filter((r) => r.word.includes(q));
-    if (EL.sort === 'az') items = items.slice().sort((a, b) => (a.word < b.word ? -1 : a.word > b.word ? 1 : 0));
+    if (VAULT.sort === 'az') items = items.slice().sort((a, b) => (a.word < b.word ? -1 : a.word > b.word ? 1 : 0));
 
     if (!items.length) {
-      elList.innerHTML = '<div class="el-empty">' + (q ? 'No matching words' : 'No elite words yet') + '</div>';
+      elList.innerHTML = '<div class="el-empty">' + (q ? 'No matching words' : 'No words in Vault yet') + '</div>';
       return;
     }
 
     elList.innerHTML = items.map((r) =>
       '<span class="el-chip">' + SVG_EL_CHECK + '<span>' + esc(r.word) + '</span>' +
-      (EL.unlocked
+      (VAULT.unlocked
         ? '<button type="button" class="el-del" data-del="' + esc(r.word) + '" aria-label="Remove ' + esc(r.word) + '">' + SVG_EL_X + '</button>'
         : '') +
       '</span>'
     ).join('');
   }
 
-  async function loadEliteWords() {
-    EL.loading = true;
-    EL.error = '';
-    if (!EL.loaded) renderEliteList();
+  async function loadVaultWords() {
+    VAULT.loading = true;
+    VAULT.error = '';
+    if (!VAULT.loaded) renderVaultList();
     try {
-      const res = await fetch('/api/elite', { cache: 'no-store' });
+      const res = await fetch('/api/vault', { cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Unable to load Elite words');
-      EL.words = Array.isArray(data.words) ? data.words : [];
-      rebuildEliteSet();
-      EL.loaded = true;
+      if (!res.ok) throw new Error(data.error || 'Failed to load words from Database.');
+      VAULT.words = Array.isArray(data.words) ? data.words : [];
+      rebuildVaultSet();
+      VAULT.loaded = true;
     } catch (err) {
-      EL.error = err && err.message ? err.message : 'Unable to load Elite words';
+      VAULT.error = err && err.message ? err.message : 'Failed to load words from Database.';
     } finally {
-      EL.loading = false;
-      renderEliteList();
+      VAULT.loading = false;
+      renderVaultList();
     }
   }
 
-  async function verifyElitePin(pin, silent) {
+  async function verifyVaultPin(pin, silent) {
     const clean = String(pin || '').trim();
     if (!clean) return false;
     try {
-      const res = await fetch('/api/elite', {
+      const res = await fetch('/api/vault', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-elite-pin': clean
+          'x-vault-pin': clean
         },
         body: JSON.stringify({ action: 'verify' })
       });
       if (res.ok) {
-        EL.pin = clean;
-        EL.unlocked = true;
-        store.set(KEYS.elitePin, clean);
+        VAULT.pin = clean;
+        VAULT.unlocked = true;
+        store.set(KEYS.vaultPin, clean);
         elPinMsg.textContent = '';
-        syncEliteAuthUI();
-        renderEliteList();
+        syncVaultAuthUI();
+        renderVaultList();
         return true;
       }
       if (!silent) {
@@ -1406,37 +1406,36 @@
         restartClass(elPinInput, 'shake');
         elPinInput.select();
       } else {
-        store.set(KEYS.elitePin, '');
+        store.set(KEYS.vaultPin, '');
       }
       return false;
     } catch {
-      if (!silent) elPinMsg.textContent = 'Connection error';
+      if (!silent) elPinMsg.textContent = 'Database connection error';
       return false;
     }
   }
 
-  function openElite() {
+  function openVault() {
     if (newGame.classList.contains('open')) return;
     closeMenu();
     elPinMsg.textContent = '';
     elPinForm.hidden = true;
-    setSeg(elSort, EL.sort, 'aria-checked');
-    syncEliteAuthUI();
-    openLayer('elite', EL.unlocked ? elInput : elFilter);
-    loadEliteWords();
-    // Silently restore saved PIN on this device if previously unlocked
-    if (!EL.unlocked) {
-      const saved = store.get(KEYS.elitePin, '');
+    setSeg(elSort, VAULT.sort, 'aria-checked');
+    syncVaultAuthUI();
+    openLayer('vault', VAULT.unlocked ? elInput : elFilter);
+    loadVaultWords();
+    if (!VAULT.unlocked) {
+      const saved = store.get(KEYS.vaultPin, '');
       if (typeof saved === 'string' && saved.trim()) {
-        verifyElitePin(saved, true);
+        verifyVaultPin(saved, true);
       }
     }
   }
-  btnElite.addEventListener('click', openElite);
+  btnVault.addEventListener('click', openVault);
 
   elLockBtn.addEventListener('click', () => {
-    if (EL.unlocked) {
-      clearEliteAuth('');
+    if (VAULT.unlocked) {
+      clearVaultAuth('');
       return;
     }
     elPinForm.hidden = !elPinForm.hidden;
@@ -1457,20 +1456,20 @@
     const val = elPinInput.value.trim();
     if (!val) { elPinInput.focus(); return; }
     elPinSubmit.disabled = true;
-    const ok = await verifyElitePin(val, false);
+    const ok = await verifyVaultPin(val, false);
     elPinSubmit.disabled = false;
     if (ok) {
       elPinInput.value = '';
-      setEliteStatus('Checked against CSW24 · Separate multiple words with spaces');
+      setVaultStatus('Checked against CSW24 · Separate multiple words with spaces');
       elInput.focus();
     }
   });
 
   elAddForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!EL.unlocked || EL.busy) return;
+    if (!VAULT.unlocked || VAULT.busy) return;
     if (!WL.ready) {
-      setEliteStatus(WL.failed ? 'CSW24 word list failed to load.' : 'Loading CSW24 word list…', 'err');
+      setVaultStatus(WL.failed ? 'CSW24 word list failed to load.' : 'Loading CSW24 word list…', 'err');
       return;
     }
     const tokens = elInput.value
@@ -1485,103 +1484,103 @@
     const fresh = [];
     for (const w of unique) {
       if (w.length < 2 || w.length > 15 || !WL.set.has(w)) invalid.push(w);
-      else if (EL.set.has(w)) dups.push(w);
+      else if (VAULT.set.has(w)) dups.push(w);
       else fresh.push(w);
     }
 
     if (!fresh.length) {
       const parts = [];
       if (invalid.length) parts.push('Not in CSW24: ' + invalid.join(', '));
-      if (dups.length) parts.push('Already in Elite: ' + dups.join(', '));
-      setEliteStatus(parts.join(' · '), invalid.length ? 'err' : '');
+      if (dups.length) parts.push('Already in Vault: ' + dups.join(', '));
+      setVaultStatus(parts.join(' · '), invalid.length ? 'err' : '');
       return;
     }
 
-    EL.busy = true;
+    VAULT.busy = true;
     elAddBtn.disabled = true;
-    setEliteStatus('Saving ' + fresh.length + (fresh.length === 1 ? ' word…' : ' words…'));
+    setVaultStatus('Saving ' + fresh.length + (fresh.length === 1 ? ' word…' : ' words…'));
 
     try {
-      const res = await fetch('/api/elite', {
+      const res = await fetch('/api/vault', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-elite-pin': EL.pin
+          'x-vault-pin': VAULT.pin
         },
         body: JSON.stringify({ words: fresh })
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
-        clearEliteAuth('Session expired — please enter PIN again');
+        clearVaultAuth('Session expired — please enter PIN again');
         return;
       }
-      if (!res.ok) throw new Error(data.error || 'Failed to save words');
+      if (!res.ok) throw new Error(data.error || 'Failed to save words to Database.');
 
       const addedRows = Array.isArray(data.added) && data.added.length
         ? data.added
         : fresh.map((word) => ({ word, created_at: new Date().toISOString() }));
       const addedSet = new Set(addedRows.map((r) => r.word));
-      EL.words = addedRows.concat(EL.words.filter((r) => !addedSet.has(r.word)));
-      rebuildEliteSet();
-      renderEliteList();
+      VAULT.words = addedRows.concat(VAULT.words.filter((r) => !addedSet.has(r.word)));
+      rebuildVaultSet();
+      renderVaultList();
       elInput.value = '';
 
       const parts = ['Added ' + addedRows.length + (addedRows.length === 1 ? ' word' : ' words')];
       if (dups.length) parts.push('Already existed: ' + dups.join(', '));
       if (invalid.length) parts.push('Not in CSW24: ' + invalid.join(', '));
-      setEliteStatus(parts.join(' · '), invalid.length ? 'err' : 'ok');
+      setVaultStatus(parts.join(' · '), invalid.length ? 'err' : 'ok');
     } catch (err) {
-      setEliteStatus(err && err.message ? err.message : 'Failed to save words', 'err');
+      setVaultStatus(err && err.message ? err.message : 'Failed to save words to Database.', 'err');
     } finally {
-      EL.busy = false;
+      VAULT.busy = false;
       elAddBtn.disabled = false;
     }
   });
 
   elList.addEventListener('click', async (e) => {
     const btn = e.target.closest('.el-del');
-    if (!btn || !EL.unlocked) return;
+    if (!btn || !VAULT.unlocked) return;
     const word = btn.dataset.del;
     if (!word) return;
 
-    const prev = EL.words.slice();
-    EL.words = EL.words.filter((r) => r.word !== word);
-    rebuildEliteSet();
-    renderEliteList();
+    const prev = VAULT.words.slice();
+    VAULT.words = VAULT.words.filter((r) => r.word !== word);
+    rebuildVaultSet();
+    renderVaultList();
 
     try {
-      const res = await fetch('/api/elite?word=' + encodeURIComponent(word), {
+      const res = await fetch('/api/vault?word=' + encodeURIComponent(word), {
         method: 'DELETE',
-        headers: { 'x-elite-pin': EL.pin }
+        headers: { 'x-vault-pin': VAULT.pin }
       });
       if (res.status === 401) {
-        EL.words = prev;
-        rebuildEliteSet();
-        clearEliteAuth('Invalid PIN — please unlock again');
+        VAULT.words = prev;
+        rebuildVaultSet();
+        clearVaultAuth('Invalid PIN — please unlock again');
         return;
       }
       if (!res.ok) throw new Error('Delete failed');
-      setEliteStatus('Removed ' + word);
+      setVaultStatus('Removed ' + word);
     } catch {
-      EL.words = prev;
-      rebuildEliteSet();
-      renderEliteList();
-      setEliteStatus('Failed to remove ' + word, 'err');
+      VAULT.words = prev;
+      rebuildVaultSet();
+      renderVaultList();
+      setVaultStatus('Failed to remove ' + word + ' from Database.', 'err');
     }
   });
 
   elFilter.addEventListener('input', () => {
-    EL.filter = elFilter.value.trim().toUpperCase().replace(/[^A-Z]/g, '');
-    renderEliteList();
+    VAULT.filter = elFilter.value.trim().toUpperCase().replace(/[^A-Z]/g, '');
+    renderVaultList();
   });
 
-  function setEliteSort(v) {
-    EL.sort = v === 'az' ? 'az' : 'new';
-    setSeg(elSort, EL.sort, 'aria-checked');
-    renderEliteList();
+  function setVaultSort(v) {
+    VAULT.sort = v === 'az' ? 'az' : 'new';
+    setSeg(elSort, VAULT.sort, 'aria-checked');
+    renderVaultList();
   }
-  $$('button', elSort).forEach((b) => b.addEventListener('click', () => setEliteSort(b.dataset.v)));
-  segKeys(elSort, setEliteSort);
+  $$('button', elSort).forEach((b) => b.addEventListener('click', () => setVaultSort(b.dataset.v)));
+  segKeys(elSort, setVaultSort);
 
   /* =========================================================
      GAME OVER

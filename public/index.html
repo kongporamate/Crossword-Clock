@@ -46,9 +46,9 @@
         <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.6"/><path d="M15.4 15.4 20.6 20.6"/><path d="m7.7 10.7 1.9 1.9 3.5-3.7"/></svg>
         <span class="cap-label">Challenge</span>
       </button>
-      <button type="button" id="btnElite" class="cap-btn cap-wide" aria-label="Elite words" title="Elite">
-        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="m12 3.8 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.1l-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z"/></svg>
-        <span class="cap-label">Elite</span>
+      <button type="button" id="btnVault" class="cap-btn cap-wide" aria-label="Vault word list" title="Vault">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><rect x="4" y="4.5" width="16" height="15" rx="3.2"/><circle cx="12" cy="12" r="2.8"/><path d="M12 9.2V8M12 16v-1.2M9.2 12H8M16 12h-1.2"/></svg>
+        <span class="cap-label">Vault</span>
       </button>
       <button type="button" id="btnMore" class="cap-btn" aria-label="More options" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" title="More">
         <svg viewBox="0 0 24 24" class="ic fill" aria-hidden="true"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg>
@@ -272,14 +272,14 @@
   </div>
 </div>
 
-<!-- Elite Words -->
-<div class="layer" id="sheetElite" role="dialog" aria-modal="true" aria-labelledby="elTitle">
+<!-- Vault Words -->
+<div class="layer" id="sheetVault" role="dialog" aria-modal="true" aria-labelledby="elTitle">
   <div class="scrim" data-close></div>
   <div class="sheet sheet-tall">
     <div class="grabber" aria-hidden="true"></div>
     <div class="sheet-head">
       <div class="el-head-left">
-        <h2 class="sheet-title" id="elTitle">Elite</h2>
+        <h2 class="sheet-title" id="elTitle">Vault</h2>
         <span class="el-count tnum" id="elCount"></span>
       </div>
       <div class="el-head-right">
@@ -293,7 +293,7 @@
 
     <form id="elPinForm" class="el-pin-bar" autocomplete="off" hidden>
       <div class="el-pin-row">
-        <input id="elPinInput" type="password" inputmode="numeric" maxlength="10" placeholder="Enter PIN" aria-label="Elite PIN" autocomplete="off">
+        <input id="elPinInput" type="password" inputmode="numeric" maxlength="10" placeholder="Enter PIN" aria-label="Vault PIN" autocomplete="off">
         <button type="submit" class="btn primary" id="elPinSubmit">Unlock</button>
         <button type="button" class="btn secondary" id="elPinCancel">Cancel</button>
       </div>
@@ -309,7 +309,7 @@
     </div>
 
     <div class="el-toolbar">
-      <input id="elFilter" type="text" class="el-filter" placeholder="Filter words..." aria-label="Filter elite words" autocapitalize="characters" autocorrect="off" spellcheck="false">
+      <input id="elFilter" type="text" class="el-filter" placeholder="Filter words..." aria-label="Filter vault words" autocapitalize="characters" autocorrect="off" spellcheck="false">
       <div class="seg el-sort" id="elSort" role="radiogroup" aria-label="Sort words" style="--n:2">
         <span class="seg-thumb" aria-hidden="true"></span>
         <button type="button" role="radio" data-v="new">Newest</button>

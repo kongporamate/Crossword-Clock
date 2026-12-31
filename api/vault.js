@@ -12,14 +12,12 @@ function sendJson(res, status, data) {
   res.end(body);
 }
 
-function supabaseHeaders(key, extra = {}) {
+function dbHeaders(key, extra = {}) {
   const headers = {
     apikey: key,
     Accept: 'application/json',
     ...extra,
   };
-  // Legacy service_role JWT keys require Authorization: Bearer;
-  // modern sb_secret_ keys authenticate via apikey header directly.
   if (key.startsWith('eyJ')) {
     headers.Authorization = `Bearer ${key}`;
   }
@@ -74,15 +72,15 @@ function normalizeWords(input) {
 }
 
 export default async function handler(req, res) {
-  const supabaseUrl = (process.env.SUPABASE_URL || '')
+  const dbUrl = (process.env.SUPABASE_URL || '')
     .trim()
     .replace(/\/+$/, '')
     .replace(/\/rest\/v1$/i, '');
-  const supabaseKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  const elitePin = (process.env.ELITE_PIN || '').trim();
+  const dbKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const vaultPin = (process.env.ELITE_PIN || '').trim();
 
-  if (!supabaseUrl || !supabaseKey) {
-    return sendJson(res, 503, { error: 'Supabase is not configured.' });
+  if (!dbUrl || !dbKey) {
+    return sendJson(res, 503, { error: 'Database is not configured.' });
   }
 
   const method = (req.method || 'GET').toUpperCase();
@@ -90,26 +88,26 @@ export default async function handler(req, res) {
   if (method === 'GET') {
     try {
       const r = await fetch(
-        `${supabaseUrl}/rest/v1/elite_words?select=word,created_at&order=created_at.desc`,
-        { headers: supabaseHeaders(supabaseKey) },
+        `${dbUrl}/rest/v1/elite_words?select=word,created_at&order=created_at.desc`,
+        { headers: dbHeaders(dbKey) },
       );
       if (!r.ok) {
-        const detail = await r.text();
-        return sendJson(res, 502, { error: 'Failed to load words from Supabase.', detail: detail.slice(0, 200) });
+        console.error('Vault GET database error:', r.status);
+        return sendJson(res, 502, { error: 'Failed to load words from Database.' });
       }
       const rows = await r.json();
       return sendJson(res, 200, { words: Array.isArray(rows) ? rows : [] });
-    } catch (err) {
+    } catch {
       return sendJson(res, 502, { error: 'Database connection error.' });
     }
   }
 
   if (method === 'POST' || method === 'DELETE') {
-    if (!elitePin) {
-      return sendJson(res, 503, { error: 'ELITE_PIN is not configured.' });
+    if (!vaultPin) {
+      return sendJson(res, 503, { error: 'Vault PIN is not configured.' });
     }
-    const providedPin = String(req.headers['x-elite-pin'] || '').trim();
-    if (!providedPin || !timingSafeMatch(providedPin, elitePin)) {
+    const providedPin = String(req.headers['x-vault-pin'] || '').trim();
+    if (!providedPin || !timingSafeMatch(providedPin, vaultPin)) {
       return sendJson(res, 401, { error: 'Invalid PIN.' });
     }
   }
@@ -127,10 +125,10 @@ export default async function handler(req, res) {
 
     try {
       const r = await fetch(
-        `${supabaseUrl}/rest/v1/elite_words?on_conflict=word`,
+        `${dbUrl}/rest/v1/elite_words?on_conflict=word`,
         {
           method: 'POST',
-          headers: supabaseHeaders(supabaseKey, {
+          headers: dbHeaders(dbKey, {
             'Content-Type': 'application/json',
             Prefer: 'resolution=ignore-duplicates,return=representation',
           }),
@@ -138,8 +136,8 @@ export default async function handler(req, res) {
         },
       );
       if (!r.ok) {
-        const detail = await r.text();
-        return sendJson(res, 502, { error: 'Failed to save words to Supabase.', detail: detail.slice(0, 200) });
+        console.error('Vault POST database error:', r.status);
+        return sendJson(res, 502, { error: 'Failed to save words to Database.' });
       }
       const added = await r.json();
       return sendJson(res, 200, { added: Array.isArray(added) ? added : [] });
@@ -161,15 +159,15 @@ export default async function handler(req, res) {
 
     try {
       const r = await fetch(
-        `${supabaseUrl}/rest/v1/elite_words?word=eq.${encodeURIComponent(word)}`,
+        `${dbUrl}/rest/v1/elite_words?word=eq.${encodeURIComponent(word)}`,
         {
           method: 'DELETE',
-          headers: supabaseHeaders(supabaseKey),
+          headers: dbHeaders(dbKey),
         },
       );
       if (!r.ok) {
-        const detail = await r.text();
-        return sendJson(res, 502, { error: 'Failed to delete word.', detail: detail.slice(0, 200) });
+        console.error('Vault DELETE database error:', r.status);
+        return sendJson(res, 502, { error: 'Failed to delete word from Database.' });
       }
       return sendJson(res, 200, { deleted: word });
     } catch {

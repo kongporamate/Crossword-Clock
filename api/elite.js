@@ -74,7 +74,10 @@ function normalizeWords(input) {
 }
 
 export default async function handler(req, res) {
-  const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const supabaseUrl = (process.env.SUPABASE_URL || '')
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/rest\/v1$/i, '');
   const supabaseKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   const elitePin = (process.env.ELITE_PIN || '').trim();
 

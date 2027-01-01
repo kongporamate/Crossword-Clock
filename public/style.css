@@ -1230,52 +1230,54 @@ input {
   color: var(--green-text);
 }
 
-.el-pin-bar {
-  flex: none;
-  margin-bottom: 12px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  background: var(--fill-2);
-}
-.el-pin-bar[hidden] { display: none; }
-.el-pin-row {
+#sheetVaultPin { z-index: 58; }
+#sheetVaultPin .btn.wide { margin-top: 12px; }
+#sheetVaultPin .np-ok:disabled { opacity: 0.55; pointer-events: none; }
+.vp-display {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 18px 0 18px;
 }
-.el-pin-row input {
-  flex: 1;
-  min-width: 0;
-  height: 42px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: var(--surface);
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  text-align: center;
-  box-shadow: 0 0 0 0.5px var(--hairline);
+.vp-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 24px;
 }
-.el-pin-row input::placeholder {
-  letter-spacing: 0;
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--text-3);
+.vp-dots.shake { animation: shake 0.35s var(--ease); }
+.vp-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.6px var(--text-3);
+  transition: background-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), transform var(--t-med) var(--spring);
 }
-.el-pin-row input:focus {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px var(--accent-soft);
+.vp-dot.filled {
+  background: var(--text);
+  box-shadow: inset 0 0 0 1.6px var(--text);
+  transform: scale(1.08);
 }
-.el-pin-row input.shake { animation: shake 0.35s var(--ease); }
-.el-pin-row .btn { height: 42px; padding: 0 16px; }
-.el-pin-msg {
-  margin-top: 6px;
+.vp-dots.error .vp-dot {
+  box-shadow: inset 0 0 0 1.6px var(--red);
+}
+.vp-dots.error .vp-dot.filled {
+  background: var(--red);
+  box-shadow: inset 0 0 0 1.6px var(--red);
+}
+.vp-msg {
   font-size: 13px;
   font-weight: 500;
   color: var(--red-text);
   min-height: 18px;
+  line-height: 1.3;
+  text-align: center;
 }
-.el-pin-msg:empty { display: none; }
+.vp-msg.busy { color: var(--text-2); }
 
 .el-add-wrap {
   flex: none;

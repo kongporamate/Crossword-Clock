@@ -293,15 +293,6 @@
       </div>
     </div>
 
-    <form id="elPinForm" class="el-pin-bar" autocomplete="off" hidden>
-      <div class="el-pin-row">
-        <input id="elPinInput" type="password" inputmode="numeric" maxlength="10" placeholder="Enter PIN" aria-label="Vault PIN" autocomplete="off">
-        <button type="submit" class="btn primary" id="elPinSubmit">Unlock</button>
-        <button type="button" class="btn secondary" id="elPinCancel">Cancel</button>
-      </div>
-      <div class="el-pin-msg" id="elPinMsg" aria-live="polite"></div>
-    </form>
-
     <div id="elAddWrap" class="el-add-wrap" hidden>
       <form id="elAddForm" class="search-row" autocomplete="off">
         <input id="elInput" type="text" placeholder="Add word(s), e.g. COBZA COAX" aria-label="Words to add" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done">
@@ -322,6 +313,40 @@
     <div class="el-list-wrap">
       <div class="el-list" id="elList" aria-live="polite"></div>
     </div>
+  </div>
+</div>
+
+<!-- Vault PIN Keypad -->
+<div class="layer" id="sheetVaultPin" role="dialog" aria-modal="true" aria-labelledby="vpTitle">
+  <div class="scrim" data-close></div>
+  <div class="sheet sheet-narrow">
+    <div class="grabber" aria-hidden="true"></div>
+    <h2 class="sheet-title" id="vpTitle">Unlock Vault</h2>
+    <div class="vp-display">
+      <div class="vp-dots" id="vpDots" role="status" aria-live="polite" aria-label="0 digits entered">
+        <span class="vp-dot"></span><span class="vp-dot"></span><span class="vp-dot"></span><span class="vp-dot"></span><span class="vp-dot"></span><span class="vp-dot"></span>
+      </div>
+      <div class="vp-msg" id="vpMsg" aria-live="polite"></div>
+    </div>
+    <div class="np-grid">
+      <button type="button" class="np-key" data-vk="1">1</button>
+      <button type="button" class="np-key" data-vk="2">2</button>
+      <button type="button" class="np-key" data-vk="3">3</button>
+      <button type="button" class="np-key" data-vk="4">4</button>
+      <button type="button" class="np-key" data-vk="5">5</button>
+      <button type="button" class="np-key" data-vk="6">6</button>
+      <button type="button" class="np-key" data-vk="7">7</button>
+      <button type="button" class="np-key" data-vk="8">8</button>
+      <button type="button" class="np-key" data-vk="9">9</button>
+      <button type="button" class="np-key np-fn" data-vk="back" aria-label="Backspace">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 5h10.5A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H9l-6-7z"/><path d="m11.5 9.5 5 5m0-5-5 5"/></svg>
+      </button>
+      <button type="button" class="np-key" data-vk="0">0</button>
+      <button type="button" class="np-key np-ok" id="vpOk" data-vk="ok" aria-label="Unlock">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+      </button>
+    </div>
+    <button type="button" class="btn plain wide" data-vk="cancel">Cancel</button>
   </div>
 </div>
 

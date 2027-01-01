@@ -108,6 +108,7 @@
     challenge: $('#sheetChallenge'),
     tools: $('#sheetTools'),
     vault: $('#sheetVault'),
+    vaultPin: $('#sheetVaultPin'),
     edit: $('#sheetEdit'),
     confirm: $('#sheetConfirm'),
     over: $('#sheetOver')
@@ -1264,11 +1265,9 @@
   const elLockBtn = $('#elLockBtn');
   const elLockIcon = $('#elLockIcon');
   const elLockLabel = $('#elLockLabel');
-  const elPinForm = $('#elPinForm');
-  const elPinInput = $('#elPinInput');
-  const elPinSubmit = $('#elPinSubmit');
-  const elPinCancel = $('#elPinCancel');
-  const elPinMsg = $('#elPinMsg');
+  const vpDots = $('#vpDots');
+  const vpMsg = $('#vpMsg');
+  const vpOk = $('#vpOk');
   const elAddWrap = $('#elAddWrap');
   const elAddForm = $('#elAddForm');
   const elInput = $('#elInput');
@@ -1296,9 +1295,47 @@
     busy: false
   };
 
+  const VP = {
+    val: '',
+    busy: false,
+    minDots: 6,
+    maxLen: 10,
+    clearTimer: 0
+  };
+
   function setVaultStatus(msg, cls = '') {
     elStatus.textContent = msg;
     elStatus.className = 'el-status' + (cls ? ' ' + cls : '');
+  }
+
+  function setVpMsg(msg, isBusy = false) {
+    vpMsg.textContent = msg || '';
+    vpMsg.classList.toggle('busy', !!isBusy);
+  }
+
+  function renderVaultPin(isError = false) {
+    const count = Math.max(VP.minDots, VP.val.length);
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      html += '<span class="vp-dot' + (i < VP.val.length ? ' filled' : '') + '"></span>';
+    }
+    vpDots.innerHTML = html;
+    vpDots.classList.toggle('error', !!isError);
+    vpDots.setAttribute('aria-label', VP.val.length + (VP.val.length === 1 ? ' digit entered' : ' digits entered'));
+    vpOk.disabled = VP.busy;
+  }
+
+  function openVaultPin(reason = '') {
+    clearTimeout(VP.clearTimer);
+    VP.clearTimer = 0;
+    VP.val = '';
+    VP.busy = false;
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+    setVpMsg(reason, false);
+    renderVaultPin(false);
+    openLayer('vaultPin');
   }
 
   function syncVaultAuthUI() {
@@ -1308,7 +1345,7 @@
     elLockLabel.textContent = VAULT.unlocked ? 'Lock' : 'Unlock';
     elLockBtn.title = VAULT.unlocked ? 'Lock Vault editing' : 'Unlock with PIN to add or remove words';
     elAddWrap.hidden = !VAULT.unlocked;
-    if (VAULT.unlocked) elPinForm.hidden = true;
+    if (VAULT.unlocked && openStack.includes('vaultPin')) closeLayer('vaultPin');
   }
 
   function clearVaultAuth(reason) {
@@ -1317,12 +1354,7 @@
     store.set(KEYS.vaultPin, '');
     syncVaultAuthUI();
     renderVaultList();
-    if (reason) {
-      elPinForm.hidden = false;
-      elPinMsg.textContent = reason;
-      elPinInput.value = '';
-      elPinInput.focus();
-    }
+    if (reason) openVaultPin(reason);
   }
 
   function rebuildVaultSet() {
@@ -1396,33 +1428,101 @@
         VAULT.pin = clean;
         VAULT.unlocked = true;
         store.set(KEYS.vaultPin, clean);
-        elPinMsg.textContent = '';
+        setVpMsg('', false);
         syncVaultAuthUI();
         renderVaultList();
         return true;
       }
       if (!silent) {
-        elPinMsg.textContent = res.status === 401 ? 'Incorrect PIN' : 'Verification failed';
-        restartClass(elPinInput, 'shake');
-        elPinInput.select();
+        setVpMsg(res.status === 401 ? 'Incorrect PIN' : 'Verification failed', false);
+        renderVaultPin(true);
+        restartClass(vpDots, 'shake');
+        clearTimeout(VP.clearTimer);
+        VP.clearTimer = setTimeout(() => {
+          VP.clearTimer = 0;
+          VP.val = '';
+          renderVaultPin(false);
+        }, 420);
       } else {
         store.set(KEYS.vaultPin, '');
       }
       return false;
     } catch {
-      if (!silent) elPinMsg.textContent = 'Database connection error';
+      if (!silent) {
+        setVpMsg('Database connection error', false);
+        renderVaultPin(true);
+        restartClass(vpDots, 'shake');
+      }
       return false;
     }
   }
 
+  async function vpSubmit() {
+    if (VP.busy) return;
+    if (!VP.val) {
+      setVpMsg('Enter PIN', false);
+      renderVaultPin(true);
+      restartClass(vpDots, 'shake');
+      return;
+    }
+    VP.busy = true;
+    setVpMsg('Checking…', true);
+    renderVaultPin(false);
+    const ok = await verifyVaultPin(VP.val, false);
+    VP.busy = false;
+    vpOk.disabled = false;
+    if (ok) {
+      VP.val = '';
+      setVaultStatus('Checked against CSW24 · Separate multiple words with spaces');
+      closeLayer('vaultPin');
+    }
+  }
+
+  function vpPress(k) {
+    if (k === 'cancel') {
+      clearTimeout(VP.clearTimer);
+      VP.val = '';
+      VP.busy = false;
+      closeLayer('vaultPin');
+      return;
+    }
+    if (VP.busy) return;
+    if (/^\d$/.test(k)) {
+      if (VP.clearTimer) {
+        clearTimeout(VP.clearTimer);
+        VP.clearTimer = 0;
+        VP.val = '';
+      }
+      if (VP.val.length >= VP.maxLen) { restartClass(vpDots, 'shake'); return; }
+      VP.val += k;
+      setVpMsg('', false);
+      renderVaultPin(false);
+    } else if (k === 'back') {
+      if (VP.clearTimer) {
+        clearTimeout(VP.clearTimer);
+        VP.clearTimer = 0;
+        VP.val = '';
+      } else {
+        VP.val = VP.val.slice(0, -1);
+      }
+      setVpMsg('', false);
+      renderVaultPin(false);
+    } else if (k === 'ok') {
+      vpSubmit();
+    }
+  }
+
+  layers.vaultPin.addEventListener('click', (e) => {
+    const k = e.target.closest('[data-vk]');
+    if (k) vpPress(k.dataset.vk);
+  });
+
   function openVault() {
     if (newGame.classList.contains('open')) return;
     closeMenu();
-    elPinMsg.textContent = '';
-    elPinForm.hidden = true;
     setSeg(elSort, VAULT.sort, 'aria-checked');
     syncVaultAuthUI();
-    openLayer('vault', VAULT.unlocked ? elInput : elFilter);
+    openLayer('vault');
     loadVaultWords();
     if (!VAULT.unlocked) {
       const saved = store.get(KEYS.vaultPin, '');
@@ -1438,31 +1538,7 @@
       clearVaultAuth('');
       return;
     }
-    elPinForm.hidden = !elPinForm.hidden;
-    elPinMsg.textContent = '';
-    if (!elPinForm.hidden) {
-      elPinInput.value = '';
-      elPinInput.focus();
-    }
-  });
-
-  elPinCancel.addEventListener('click', () => {
-    elPinForm.hidden = true;
-    elPinMsg.textContent = '';
-  });
-
-  elPinForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const val = elPinInput.value.trim();
-    if (!val) { elPinInput.focus(); return; }
-    elPinSubmit.disabled = true;
-    const ok = await verifyVaultPin(val, false);
-    elPinSubmit.disabled = false;
-    if (ok) {
-      elPinInput.value = '';
-      setVaultStatus('Checked against CSW24 · Separate multiple words with spaces');
-      elInput.focus();
-    }
+    openVaultPin('');
   });
 
   elAddForm.addEventListener('submit', async (e) => {
@@ -1786,6 +1862,13 @@
       if (/^\d$/.test(e.key)) { e.preventDefault(); npPress(e.key); }
       else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); npPress('back'); }
       else if (e.key === 'Enter') { e.preventDefault(); npPress('ok'); }
+      return;
+    }
+
+    if (top === 'vaultPin') {
+      if (/^\d$/.test(e.key)) { e.preventDefault(); vpPress(e.key); }
+      else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); vpPress('back'); }
+      else if (e.key === 'Enter') { e.preventDefault(); vpPress('ok'); }
       return;
     }
 

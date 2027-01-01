@@ -512,7 +512,8 @@ input {
   100% { transform: scale(1); }
 }
 
-/* 50+ Score Celebration — 2s Apple metallic gold shimmer + gentle lift */
+/* 50+ Score Celebration — metallic gold shimmer + gentle lift */
+.half.idle .score.fade.counting,
 .half.idle .score.fade.gold-celebrate {
   opacity: 1;
   filter: none;
@@ -531,7 +532,7 @@ input {
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 4px 14px rgba(217, 163, 38, 0.36));
-  animation: goldLift 2s var(--ease) forwards, goldShimmer 1.35s ease-in-out 2;
+  animation: goldLift 2.4s var(--ease) forwards, goldShimmer 1.35s ease-in-out 2;
 }
 :root[data-theme="dark"] .num.gold-anim {
   background: linear-gradient(
@@ -559,20 +560,6 @@ input {
   0% { background-position: 115% 50%; }
   100% { background-position: -35% 50%; }
 }
-
-.lead-dot {
-  position: absolute;
-  right: 100%;
-  top: 50%;
-  margin-right: 0.16em;
-  width: clamp(8px, 1.7cqw, 12px);
-  height: clamp(8px, 1.7cqw, 12px);
-  border-radius: 50%;
-  background: var(--accent);
-  transform: translateY(-50%) scale(0);
-  transition: transform var(--t-med) var(--spring);
-}
-.half.leading .lead-dot { transform: translateY(-50%) scale(1); }
 
 .rbtn {
   --sz: clamp(56px, 13cqw, 84px);
@@ -1032,7 +1019,17 @@ input {
 .np-ok { background: var(--accent); color: #fff; box-shadow: var(--shadow-accent); }
 .np-ok:active { background: var(--accent-press); }
 .np-ok .ic { stroke-width: 2.4; }
-#sheetNumpad .btn.wide { margin-top: 12px; }
+#sheetNumpad .sheet-narrow { width: min(500px, 100%); }
+#sheetNumpad .sheet-title { font-size: 22px; }
+#sheetNumpad .np-display { font-size: 76px; margin: 16px 0 22px; }
+#sheetNumpad .np-grid { gap: 12px; }
+#sheetNumpad .np-key {
+  height: clamp(72px, 11vh, 88px);
+  border-radius: 22px;
+  font-size: 34px;
+}
+#sheetNumpad .np-key .ic { width: 32px; height: 32px; }
+#sheetNumpad .btn.wide { margin-top: 14px; height: 52px; font-size: 18px; }
 
 /* ---------- inputs ---------- */
 .search-row { display: flex; gap: 10px; }

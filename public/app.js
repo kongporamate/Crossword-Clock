@@ -262,12 +262,7 @@
       S.shown[i] = S.score[i];
       setNum(i);
     }
-    renderLead();
     renderHistory();
-  }
-  function renderLead() {
-    H[0].el.classList.toggle('leading', S.score[0] > S.score[1]);
-    H[1].el.classList.toggle('leading', S.score[1] > S.score[0]);
   }
   function renderHistory() {
     for (let i = 0; i < 2; i++) {
@@ -284,22 +279,31 @@
   function animateScore(i) {
     const from = S.shown[i];
     const to = S.score[i];
+    const scoreEl = H[i].num.closest('.score');
     cancelAnimationFrame(scoreAnim[i]);
     restartClass(H[i].num, 'pop');
     if (reduceMotion.matches || from === to) {
+      if (scoreEl) scoreEl.classList.remove('counting');
       S.shown[i] = to;
       setNum(i);
       return;
     }
     const t0 = now();
-    const dur = Math.min(750, 320 + Math.abs(to - from) * 5);
+    const diff = Math.abs(to - from);
+    const isAdd = to > from;
+    const dur = isAdd ? Math.min(2800, 2000 + diff * 10) : Math.min(750, 320 + diff * 5);
+    if (scoreEl && isAdd) scoreEl.classList.add('counting');
     const step = (t) => {
       const k = Math.min(1, (t - t0) / dur);
-      const e = 1 - Math.pow(1 - k, 3);
+      const e = isAdd ? 1 - Math.pow(1 - k, 1.85) : 1 - Math.pow(1 - k, 3);
       S.shown[i] = from + (to - from) * e;
       setNum(i);
       if (k < 1) scoreAnim[i] = requestAnimationFrame(step);
-      else { S.shown[i] = to; setNum(i); }
+      else {
+        S.shown[i] = to;
+        setNum(i);
+        if (scoreEl) scoreEl.classList.remove('counting');
+      }
     };
     scoreAnim[i] = requestAnimationFrame(step);
   }
@@ -502,7 +506,7 @@
     goldTimers[p] = setTimeout(() => {
       numEl.classList.remove('gold-anim');
       if (scoreEl) scoreEl.classList.remove('gold-celebrate');
-    }, 2000);
+    }, 2400);
   }
 
   function npConfirm() {
@@ -522,7 +526,6 @@
     if (op === '+' && v >= 50) {
       triggerGoldScore(p);
     }
-    renderLead();
     renderHistory();
 
     // Auto-switch turn when the player adds their score on their turn (or opening play)
